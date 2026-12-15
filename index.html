@@ -249,7 +249,8 @@ function merge(a,b){const dead={...a.dead};for(const[k,v]of Object.entries(b.dea
   const nb=(b.cu||0)>(a.cu||0);return{tx,dead,cats:nb?b.cats:a.cats,cur:nb?b.cur:a.cur,acc:(nb?b.acc:a.acc)||a.acc,cu:Math.max(a.cu||0,b.cu||0)}}
 
 // ---- Supabase (API REST, sin librerías) ----
-const Sync={cfg:JSON.parse(localStorage.getItem('midinero.sb')||'null'),ses:JSON.parse(localStorage.getItem('midinero.ses')||'null'),st:'',last:+localStorage.getItem('midinero.last')||0,t:null,busy:false,again:false,
+const SB_DEFAULT={url:'https://fwulfhswncxrpumbcsxy.supabase.co',key:'sb_publishable_0GtU_styyNgPzY-9C6UiBA_Vo7Jb617'};
+const Sync={cfg:JSON.parse(localStorage.getItem('midinero.sb')||'null')||SB_DEFAULT,ses:JSON.parse(localStorage.getItem('midinero.ses')||'null'),st:'',last:+localStorage.getItem('midinero.last')||0,t:null,busy:false,again:false,
   saveCfg(){localStorage.setItem('midinero.sb',JSON.stringify(this.cfg))},
   saveSes(){this.ses?localStorage.setItem('midinero.ses',JSON.stringify(this.ses)):localStorage.removeItem('midinero.ses')},
   on(){return!!(this.cfg&&this.ses)},
@@ -349,7 +350,7 @@ function renderSync(){const b=$('#syncBox');const c=Sync.cfg;
     const go=async up=>{const e=$('#sbEmail').value.trim(),p=$('#sbPass').value;if(!e||p.length<6)return toast('Email y contraseña (mín. 6)');
       try{if(up){const ok=await Sync.signup(e,p);if(!ok){toast('Cuenta creada: confirma el email y luego pulsa Entrar');return}}else await Sync.login(e,p);toast('¡Sincronización activada!');renderSync()}catch(err){toast(err.message)}};
     $('#sbIn').onclick=()=>go(false);$('#sbUp').onclick=()=>go(true);
-    $('#sbReset').onclick=e=>{e.preventDefault();Sync.cfg=null;Sync.saveCfg();localStorage.removeItem('midinero.sb');renderSync()};return}
+    $('#sbReset').onclick=e=>{e.preventDefault();localStorage.removeItem('midinero.sb');Sync.cfg=null;renderSync()};return}
   b.innerHTML=`<div class="set-item"><span style="flex:1">Cuenta</span><b>${esc(Sync.ses.email||'')}</b></div>
     <div class="set-item"><span style="flex:1">Estado</span><b class="${Sync.st==='err'?'neg':''}">${Sync.st==='err'?esc(Sync.msg):Sync.st==='ok'||!Sync.st?(Sync.last?'Sincronizado '+new Date(Sync.last).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):'—'):'Sincronizando…'}</b></div>
     <div class="btns" style="margin-top:10px"><button class="btn ghost" id="sbOut">Cerrar sesión</button><button class="btn" id="sbNow">Sincronizar ahora</button></div>`;
