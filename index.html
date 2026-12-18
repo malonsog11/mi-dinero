@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f2f3f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
@@ -129,6 +129,17 @@ body.hide .money{filter:blur(9px);transition:filter .2s}
 .sheet{background:var(--card);width:100%;max-width:520px;border-radius:26px 26px 0 0;padding:8px 16px calc(14px + env(safe-area-inset-bottom));max-height:calc(100dvh - env(safe-area-inset-top) - 10px);overflow:auto;animation:up .22s cubic-bezier(.2,.8,.2,1);overscroll-behavior:contain}
 .grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:4px auto 12px}
 @media(min-width:600px){.overlay{align-items:center}.sheet{border-radius:26px}}
+@media(max-width:599px){
+  .overlay{align-items:stretch;background:var(--card);top:0;bottom:auto;height:var(--vvh,100%)}
+  .sheet{border-radius:0;max-width:none;max-height:none;height:100%;padding-top:calc(6px + env(safe-area-inset-top));animation:up .22s cubic-bezier(.2,.8,.2,1)}
+  .grab{display:none}
+  .amount{margin:10px 0 8px}.amount input{font-size:46px}
+  .cats{margin:8px 0}.cats button{min-height:62px;padding:8px 2px}
+}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.sheet-head b{font-size:17px}
+.sheet-head button{width:36px;height:36px;border-radius:50%;background:var(--card2);font-size:18px;color:var(--text)}
+body.locked{position:fixed;left:0;right:0;overflow:hidden}
 @keyframes up{from{transform:translateY(100%)}}
 .seg{display:flex;background:var(--card2);border-radius:14px;padding:4px;gap:4px}
 .seg button{flex:1;padding:10px 6px;border-radius:11px;font-weight:600;color:var(--muted);font-size:15px}
@@ -256,7 +267,7 @@ a{color:var(--accent)}
 </nav>
 
 <div class="overlay" id="ov">
-  <div class="sheet" role="dialog" aria-label="Movimiento"><div class="grab"></div>
+  <div class="sheet" role="dialog" aria-label="Movimiento"><div class="grab"></div><div class="sheet-head"><b id="sheetTitle">Nuevo movimiento</b><button id="xClose" aria-label="Cerrar">✕</button></div>
     <div class="seg" id="typeSeg"><button data-t="exp" class="on exp">Gasto</button><button data-t="inc" class="inc">Ingreso</button><button data-t="tr">Traspaso</button></div>
     <div class="amount"><input id="amt" inputmode="decimal" placeholder="0,00" autocomplete="off" enterkeyhint="done"></div>
     <div class="seg" id="accSeg" style="margin-bottom:6px"></div>
@@ -448,8 +459,15 @@ function setType(t){type=t;$$('#typeSeg button').forEach(b=>b.classList.toggle('
 function openSheet(tx){editing=tx||null;sel=tx?.c||null;setAcc(tx?.ac||curAcc);setType(tx?.t||'exp');
   $('#amt').value=tx?String(tx.a).replace('.',','):'';$('#note').value=tx?.n||'';$('#date').value=tx?.d||today();
   $('#editBtns').style.display=tx?'flex':'none';$('#quickHint').textContent=tx?'Edita y pulsa Guardar.':'Escribe la cantidad y toca una categoría: se guarda al instante.';
-  $('#ov').classList.add('on');$('#amt').focus()}
-const closeSheet=()=>{$('#ov').classList.remove('on');editing=null};
+  $('#sheetTitle').textContent=tx?'Editar movimiento':'Nuevo movimiento';
+  lockScroll(true);fitVV();$('#ov').classList.add('on');$('#ov').scrollTop=0;$('.sheet').scrollTop=0;$('#amt').focus({preventScroll:true})}
+let savedY=0;function lockScroll(on){const b=document.body;if(on&&!b.classList.contains('locked')){savedY=scrollY;b.style.top=-savedY+'px';b.classList.add('locked')}
+  else if(!on&&b.classList.contains('locked')){b.classList.remove('locked');b.style.top='';scrollTo(0,savedY)}}
+function fitVV(){const v=window.visualViewport;if(!v)return;const o=$('#ov');o.style.setProperty('--vvh',v.height+'px');o.style.transform=`translateY(${v.offsetTop}px)`}
+window.visualViewport?.addEventListener('resize',fitVV);window.visualViewport?.addEventListener('scroll',fitVV);
+$('#amt').addEventListener('focus',()=>setTimeout(()=>{scrollTo(0,0);fitVV()},50));
+const closeSheet=()=>{$('#ov').classList.remove('on');editing=null;document.activeElement?.blur?.();lockScroll(false)};
+$('#xClose').onclick=()=>closeSheet();
 $('#fab').onclick=()=>openSheet();
 $('#cancel').onclick=closeSheet;
 $('#ov').onclick=e=>{if(e.target.id==='ov')closeSheet()};
