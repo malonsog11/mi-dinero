@@ -136,9 +136,18 @@ body.hide .money{filter:blur(9px);transition:filter .2s}
   .overlay.on{animation:none}
   .sheet{border-radius:0;max-width:none;max-height:none;height:100%;padding-top:calc(6px + env(safe-area-inset-top));animation:fadein .12s linear}
   .grab{display:none}
-  .amount{margin:10px 0 8px}.amount input{font-size:46px}
+  .amount{margin:6px 0 6px}.amount input{font-size:46px}
   .cats{margin:8px 0}.cats button{min-height:62px;padding:8px 2px}
 }
+.sheet{display:flex;flex-direction:column}
+.amount{position:relative}.amount input{pointer-events:none;caret-color:transparent}
+.amount input{width:auto;max-width:80%;text-align:right}.amount .cur{font-size:28px;font-weight:700;color:var(--muted);margin-left:4px}
+.extras{margin:8px 0 0}.extras #date{max-width:150px}.extras .field{padding:9px 11px;font-size:15px}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;flex:none}
+.keypad button{height:50px;border-radius:14px;background:var(--card2);font-size:24px;font-weight:600;color:var(--text)}
+.keypad button:active{background:var(--line);opacity:1}
+@media(max-width:599px){.cats{flex:1 1 auto;min-height:0;overflow-y:auto;align-content:start}#quickHint{display:none}.sheet{overflow:hidden}}
+@media(max-height:700px){.keypad button{height:44px}.cats button{min-height:56px}}
 .sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .sheet-head b{font-size:17px}
 .sheet-head button{width:36px;height:36px;border-radius:50%;background:var(--card2);font-size:18px;color:var(--text)}
@@ -257,6 +266,7 @@ a{color:var(--accent)}
       </div>
       <div class="card"><h2>Moneda</h2>
         <select class="field" id="cur"><option>EUR</option><option>USD</option><option>GBP</option><option>MXN</option><option>ARS</option><option>COP</option><option>CLP</option></select>
+        <p class="hint" style="text-align:left">Versión 8</p>
       </div>
     </div>
   </section>
@@ -274,14 +284,15 @@ a{color:var(--accent)}
 <div class="overlay" id="ov">
   <div class="sheet" role="dialog" aria-label="Movimiento"><div class="grab"></div><div class="sheet-head"><b id="sheetTitle">Nuevo movimiento</b><button id="xClose" aria-label="Cerrar">✕</button></div>
     <div class="seg" id="typeSeg"><button data-t="exp" class="on exp">Gasto</button><button data-t="inc" class="inc">Ingreso</button><button data-t="tr">Traspaso</button></div>
-    <div class="amount"><input id="amt" inputmode="decimal" placeholder="0,00" autocomplete="off" enterkeyhint="done"></div>
-    <div class="seg" id="accSeg" style="margin-bottom:6px"></div>
-    <div id="trBox" style="display:none"><div class="row" style="align-items:center"><select class="field" id="trFrom"></select><span>→</span><select class="field" id="trTo"></select></div><div class="row"><button class="btn" id="trSave">Guardar traspaso</button></div></div>
+    <div class="amount"><input id="amt" readonly inputmode="none" tabindex="-1" placeholder="0" autocomplete="off"><span class="cur" id="curSym">€</span></div>
+    <div class="seg" id="accSeg"></div>
+    <div id="trBox" style="display:none"><div class="row" style="align-items:center"><select class="field" id="trFrom"></select><span>→</span><select class="field" id="trTo"></select></div></div>
+    <div class="row extras"><input class="field" id="note" placeholder="Nota (opcional)" enterkeyhint="done"><input class="field" id="date" type="date"></div>
     <div class="cats" id="catGrid"></div>
-    <p class="hint" id="quickHint">Escribe la cantidad y toca una categoría: se guarda al instante.</p>
-    <div class="row"><input class="field" id="note" placeholder="Nota (opcional)"><input class="field" id="date" type="date" style="max-width:160px"></div>
+    <p class="hint" id="quickHint">Marca la cantidad y toca una categoría: se guarda al instante.</p>
     <div class="row" id="editBtns" style="display:none"><button class="btn danger" id="del" style="flex:1">Eliminar</button><button class="btn" id="save" style="flex:2">Guardar</button></div>
-    <div class="row"><button class="btn ghost" id="cancel">Cerrar</button></div>
+    <div class="row" id="trRow" style="display:none"><button class="btn" id="trSave">Guardar traspaso</button></div>
+    <div class="keypad" id="keypad"><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button><button data-k=",">,</button><button>0</button><button data-k="del" aria-label="Borrar">⌫</button></div>
   </div>
 </div>
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="undo">Deshacer</button></div>
@@ -350,7 +361,7 @@ const Sync={cfg:JSON.parse(localStorage.getItem('midinero.sb')||'null')||SB_DEFA
   status(st,msg){this.st=st;this.msg=msg||'';const d=$('#syncDot');if(d){d.className='sync-dot '+(st==='ok'?'ok':st==='err'?'err':'busy');d.title=st==='err'?'Error de sincronización: '+msg:st==='ok'?'Sincronizado':'Sincronizando…';d.style.display=this.on()?'':'none'}if($('#v-set').classList.contains('on'))renderSync()}
 };
 let view=new Date(); view.setDate(1);
-let fmt; const setFmt=()=>fmt=new Intl.NumberFormat('es-ES',{style:'currency',currency:S.cur});setFmt();
+let fmt; const setFmt=()=>{fmt=new Intl.NumberFormat('es-ES',{style:'currency',currency:S.cur});const c=document.getElementById('curSym');if(c)c.textContent=fmt.formatToParts(0).find(x=>x.type==='currency').value};setFmt();
 const money=v=>fmt.format(v);
 const ym=d=>d.slice(0,7);
 const curYM=()=>`${view.getFullYear()}-${String(view.getMonth()+1).padStart(2,'0')}`;
@@ -440,7 +451,7 @@ const TITLES={home:'Inicio',list:'Movimientos',stats:'Análisis',set:'Ajustes'};
 $$('nav.tabs button[data-v]').forEach(b=>b.onclick=()=>{$('#pageTitle').textContent=TITLES[b.dataset.v];$('#monthbar').style.display=/list|stats/.test(b.dataset.v)?'':'none';$$('nav.tabs button[data-v]').forEach(x=>x.classList.toggle('on',x===b));$$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));$('#scroller').scrollTop=0;if(b.dataset.v==='set')renderSync()});
 $$('.mPrev').forEach(b=>b.onclick=()=>{view.setMonth(view.getMonth()-1);render()});
 $$('.mNext').forEach(b=>b.onclick=()=>{view.setMonth(view.getMonth()+1);render()});
-$$('.quick button').forEach(b=>b.onclick=()=>{openSheet();setType(b.dataset.q);if(b.dataset.q!=='tr')$('#amt').focus()});
+$$('.quick button').forEach(b=>b.onclick=()=>{openSheet();setType(b.dataset.q);});
 $$('[data-go]').forEach(b=>b.onclick=()=>$(`nav.tabs button[data-v="${b.dataset.go}"]`).click());
 const setHide=h=>{document.body.classList.toggle('hide',h);localStorage.setItem('midinero.hide',h?'1':'')};setHide(!!localStorage.getItem('midinero.hide'));
 $('#eye').onclick=()=>setHide(!document.body.classList.contains('hide'));
@@ -456,33 +467,43 @@ const parseAmt=v=>{v=String(v).trim().replace(/\s/g,'');if(v.includes(',')&&v.in
 let curAcc=localStorage.getItem('midinero.acc')||'banco';
 function setAcc(a){curAcc=a;$('#accSeg').innerHTML=S.acc.map(x=>`<button data-a="${x.id}" class="${x.id===a?'on':''}">${x.e} ${esc(x.n)}</button>`).join('')}
 function setType(t){type=t;$$('#typeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
-  const tr=t==='tr';$('#trBox').style.display=tr?'':'none';$('#catGrid').style.display=$('#accSeg').style.display=$('#quickHint').style.display=tr?'none':'';
+  const tr=t==='tr';$('#trBox').style.display=tr?'':'none';$('#trRow').style.display=tr&&!editing?'':'none';$('#catGrid').style.display=$('#accSeg').style.display=$('#quickHint').style.display=tr?'none':'';
   const opts=S.acc.map(x=>`<option value="${x.id}">${x.e} ${esc(x.n)}</option>`).join('');$('#trFrom').innerHTML=$('#trTo').innerHTML=opts;
   $('#trFrom').value=editing?.ac||'banco';$('#trTo').value=editing?.to||(S.acc.find(x=>x.id!==$('#trFrom').value)||S.acc[0]).id;
   if(tr&&!editing)sel='_tr';
   $('#catGrid').innerHTML=S.cats.filter(c=>c.t===t).map(c=>`<button data-c="${c.id}" class="${c.id===sel?'on':''}"><span class="e">${c.e}</span>${esc(c.n)}</button>`).join('')}
 function openSheet(tx){editing=tx||null;sel=tx?.c||null;setAcc(tx?.ac||curAcc);setType(tx?.t||'exp');
-  $('#amt').value=tx?String(tx.a).replace('.',','):'';$('#note').value=tx?.n||'';$('#date').value=tx?.d||today();
+  $('#amt').value=tx?String(tx.a).replace('.',','):'';sizeAmt();$('#note').value=tx?.n||'';$('#date').value=tx?.d||today();
   $('#editBtns').style.display=tx?'flex':'none';$('#quickHint').textContent=tx?'Edita y pulsa Guardar.':'Escribe la cantidad y toca una categoría: se guarda al instante.';
   $('#sheetTitle').textContent=tx?'Editar movimiento':'Nuevo movimiento';
-  fitVV();$('#ov').classList.add('on');$('.sheet').scrollTop=0;$('#amt').focus({preventScroll:true})}
+  fitVV();$('#ov').classList.add('on');$('.sheet').scrollTop=0;}
 function fitVV(){const v=window.visualViewport;if(!v)return;$('#ov').style.setProperty('--vvh',v.height+'px');if(window.scrollY||document.documentElement.scrollTop)window.scrollTo(0,0)}
 window.visualViewport?.addEventListener('resize',fitVV);window.visualViewport?.addEventListener('scroll',fitVV);
-$('#amt').addEventListener('focus',()=>setTimeout(fitVV,60));window.addEventListener('scroll',()=>{if(scrollY)scrollTo(0,0)});
+window.addEventListener('scroll',()=>{if(scrollY)scrollTo(0,0)});
 const closeSheet=()=>{$('#ov').classList.remove('on');editing=null;document.activeElement?.blur?.()};
 $('#xClose').onclick=()=>closeSheet();
 $('#fab').onclick=()=>openSheet();
-$('#cancel').onclick=closeSheet;
+
 $('#ov').onclick=e=>{if(e.target.id==='ov')closeSheet()};
 $('#accSeg').onclick=e=>{const b=e.target.closest('button');if(b){setAcc(b.dataset.a);if(!editing)localStorage.setItem('midinero.acc',curAcc)}};
 $('#trSave').onclick=()=>commit();
+function keyIn(k){const el=$('#amt');let v=el.value;
+  if(k==='del')v=v.slice(0,-1);
+  else if(k===','){if(!v.includes(','))v=(v||'0')+','}
+  else{if(/,\d\d$/.test(v)||v.replace(',','').length>=9)return;v=(v==='0'?'':v)+k}
+  el.value=v;sizeAmt();navigator.vibrate?.(5)}
+function sizeAmt(){const el=$('#amt');el.style.width=Math.max(1,(el.value||el.placeholder).length)*0.62+'em'}
+$('#keypad').onclick=e=>{const b=e.target.closest('button');if(b)keyIn(b.dataset.k||b.textContent)};
+document.addEventListener('keydown',e=>{if(!$('#ov').classList.contains('on')||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&document.activeElement.id!=='amt')return;
+  if(/^[0-9]$/.test(e.key))keyIn(e.key);else if(e.key===','||e.key==='.')keyIn(',');else if(e.key==='Backspace')keyIn('del');
+  else if(e.key==='Enter'){if(type==='tr'||sel||editing)commit();else toast('Elige una categoría')}else return;e.preventDefault()});
 $('#typeSeg').onclick=e=>{const b=e.target.closest('button');if(b){sel=null;setType(b.dataset.t)}};
 $('#catGrid').onclick=e=>{const b=e.target.closest('button');if(!b)return;sel=b.dataset.c;$$('#catGrid button').forEach(x=>x.classList.toggle('on',x===b));
   if(!editing){commit()} };
 $('#amt').onkeydown=e=>{if(e.key==='Enter'){if(sel||editing)commit();else{toast('Elige una categoría');}}};
 $('#save').onclick=()=>commit();
 let lastUndo=null;
-function commit(){const a=parseAmt($('#amt').value);if(!a){toast('Introduce una cantidad');$('#amt').focus();return}if(!sel&&type!=='tr'){toast('Elige una categoría');return}
+function commit(){const a=parseAmt($('#amt').value);if(!a){toast('Introduce una cantidad');return}if(!sel&&type!=='tr'){toast('Elige una categoría');return}
   if(type==='tr'&&$('#trFrom').value===$('#trTo').value){toast('Elige dos cuentas distintas');return}
   const data={a,t:type,c:type==='tr'?null:sel,ac:type==='tr'?$('#trFrom').value:curAcc,...(type==='tr'?{to:$('#trTo').value}:{}),n:$('#note').value.trim(),d:$('#date').value||today()};
   if(editing){const prev={...editing};Reflect.deleteProperty(editing,'to');Object.assign(editing,data);lastUndo=()=>Object.assign(S.tx.find(t=>t.id===prev.id),prev);toast('Movimiento actualizado',true)}
@@ -516,7 +537,7 @@ $('#imJson').onclick=()=>$('#file').click();
 $('#file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.tx)||!Array.isArray(d.cats))throw 0;if(confirm(`Restaurar ${d.tx.length} movimientos? Se reemplazarán los datos actuales.`)){S=d;fixS();setFmt();save();render();toast('Datos restaurados')}}catch{alert('Archivo no válido')}e.target.value=''};
 $('#wipe').onclick=()=>{if(confirm('¿Borrar TODOS los movimientos y ajustes? No se puede deshacer (exporta antes una copia).')){S=structuredClone(DEFAULT);S.tx=[];save();render();toast('Datos borrados')}};
 
-render();
+setFmt();render();
 if(Sync.on()){Sync.status('busy');Sync.now()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)Sync.now()});
 addEventListener('online',()=>Sync.now());
