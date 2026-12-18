@@ -28,7 +28,9 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{overscroll-behavior:none;-webkit-text-size-adjust:100%}
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:16px}
-body{padding-bottom:calc(var(--nav-h) + 24px + env(safe-area-inset-bottom));-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+html,body{height:100%;overflow:hidden;position:fixed;inset:0;width:100%}
+#scroller{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:calc(var(--nav-h) + 24px + env(safe-area-inset-bottom))}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 input,textarea{-webkit-user-select:text;user-select:text}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
@@ -131,7 +133,8 @@ body.hide .money{filter:blur(9px);transition:filter .2s}
 @media(min-width:600px){.overlay{align-items:center}.sheet{border-radius:26px}}
 @media(max-width:599px){
   .overlay{align-items:stretch;background:var(--card);top:0;bottom:auto;height:var(--vvh,100%)}
-  .sheet{border-radius:0;max-width:none;max-height:none;height:100%;padding-top:calc(6px + env(safe-area-inset-top));animation:up .22s cubic-bezier(.2,.8,.2,1)}
+  .overlay.on{animation:none}
+  .sheet{border-radius:0;max-width:none;max-height:none;height:100%;padding-top:calc(6px + env(safe-area-inset-top));animation:fadein .12s linear}
   .grab{display:none}
   .amount{margin:10px 0 8px}.amount input{font-size:46px}
   .cats{margin:8px 0}.cats button{min-height:62px;padding:8px 2px}
@@ -139,7 +142,7 @@ body.hide .money{filter:blur(9px);transition:filter .2s}
 .sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .sheet-head b{font-size:17px}
 .sheet-head button{width:36px;height:36px;border-radius:50%;background:var(--card2);font-size:18px;color:var(--text)}
-body.locked{position:fixed;left:0;right:0;overflow:hidden}
+
 @keyframes up{from{transform:translateY(100%)}}
 .seg{display:flex;background:var(--card2);border-radius:14px;padding:4px;gap:4px}
 .seg button{flex:1;padding:10px 6px;border-radius:11px;font-weight:600;color:var(--muted);font-size:15px}
@@ -175,6 +178,7 @@ a{color:var(--accent)}
 </style>
 </head>
 <body>
+<main id="scroller">
 <header class="appbar"><div class="in">
   <h1 id="pageTitle">Inicio</h1>
   <span id="syncDot" class="sync-dot" style="display:none"></span>
@@ -258,6 +262,7 @@ a{color:var(--accent)}
   </section>
 </div>
 
+</main>
 <nav class="tabs">
   <button data-v="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</button>
   <button data-v="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Movimientos</button>
@@ -432,7 +437,7 @@ function renderSettings(){renderSync();
 
 // nav
 const TITLES={home:'Inicio',list:'Movimientos',stats:'Análisis',set:'Ajustes'};
-$$('nav.tabs button[data-v]').forEach(b=>b.onclick=()=>{$('#pageTitle').textContent=TITLES[b.dataset.v];$('#monthbar').style.display=/list|stats/.test(b.dataset.v)?'':'none';$$('nav.tabs button[data-v]').forEach(x=>x.classList.toggle('on',x===b));$$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));scrollTo(0,0);if(b.dataset.v==='set')renderSync()});
+$$('nav.tabs button[data-v]').forEach(b=>b.onclick=()=>{$('#pageTitle').textContent=TITLES[b.dataset.v];$('#monthbar').style.display=/list|stats/.test(b.dataset.v)?'':'none';$$('nav.tabs button[data-v]').forEach(x=>x.classList.toggle('on',x===b));$$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));$('#scroller').scrollTop=0;if(b.dataset.v==='set')renderSync()});
 $$('.mPrev').forEach(b=>b.onclick=()=>{view.setMonth(view.getMonth()-1);render()});
 $$('.mNext').forEach(b=>b.onclick=()=>{view.setMonth(view.getMonth()+1);render()});
 $$('.quick button').forEach(b=>b.onclick=()=>{openSheet();setType(b.dataset.q);if(b.dataset.q!=='tr')$('#amt').focus()});
@@ -460,13 +465,11 @@ function openSheet(tx){editing=tx||null;sel=tx?.c||null;setAcc(tx?.ac||curAcc);s
   $('#amt').value=tx?String(tx.a).replace('.',','):'';$('#note').value=tx?.n||'';$('#date').value=tx?.d||today();
   $('#editBtns').style.display=tx?'flex':'none';$('#quickHint').textContent=tx?'Edita y pulsa Guardar.':'Escribe la cantidad y toca una categoría: se guarda al instante.';
   $('#sheetTitle').textContent=tx?'Editar movimiento':'Nuevo movimiento';
-  lockScroll(true);fitVV();$('#ov').classList.add('on');$('#ov').scrollTop=0;$('.sheet').scrollTop=0;$('#amt').focus({preventScroll:true})}
-let savedY=0;function lockScroll(on){const b=document.body;if(on&&!b.classList.contains('locked')){savedY=scrollY;b.style.top=-savedY+'px';b.classList.add('locked')}
-  else if(!on&&b.classList.contains('locked')){b.classList.remove('locked');b.style.top='';scrollTo(0,savedY)}}
-function fitVV(){const v=window.visualViewport;if(!v)return;const o=$('#ov');o.style.setProperty('--vvh',v.height+'px');o.style.transform=`translateY(${v.offsetTop}px)`}
+  fitVV();$('#ov').classList.add('on');$('.sheet').scrollTop=0;$('#amt').focus({preventScroll:true})}
+function fitVV(){const v=window.visualViewport;if(!v)return;$('#ov').style.setProperty('--vvh',v.height+'px');if(window.scrollY||document.documentElement.scrollTop)window.scrollTo(0,0)}
 window.visualViewport?.addEventListener('resize',fitVV);window.visualViewport?.addEventListener('scroll',fitVV);
-$('#amt').addEventListener('focus',()=>setTimeout(()=>{scrollTo(0,0);fitVV()},50));
-const closeSheet=()=>{$('#ov').classList.remove('on');editing=null;document.activeElement?.blur?.();lockScroll(false)};
+$('#amt').addEventListener('focus',()=>setTimeout(fitVV,60));window.addEventListener('scroll',()=>{if(scrollY)scrollTo(0,0)});
+const closeSheet=()=>{$('#ov').classList.remove('on');editing=null;document.activeElement?.blur?.()};
 $('#xClose').onclick=()=>closeSheet();
 $('#fab').onclick=()=>openSheet();
 $('#cancel').onclick=closeSheet;
